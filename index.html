@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F6F1EA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1B1917" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="First Steps">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>First Steps</title>
+<style>
+  :root {
+    --bg: #F6F1EA;
+    --card: #FFFFFF;
+    --ink: #2A2623;
+    --muted: #7A716A;
+    --line: #E8E0D6;
+    --accent: #2F6F62;
+    --accent-soft: #DCEBE6;
+    --warn: #B5651D;
+    --warn-soft: #F8E7D6;
+    --stop: #A33A2C;
+    --stop-soft: #F6DEDA;
+    --good: #2F6F62;
+    --radius: 18px;
+    --tabh: 64px;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1B1917;
+      --card: #262320;
+      --ink: #F1ECE6;
+      --muted: #A69C93;
+      --line: #3A3531;
+      --accent: #6FB5A5;
+      --accent-soft: #23352F;
+      --warn: #E0A065;
+      --warn-soft: #3A2C1E;
+      --stop: #E9877A;
+      --stop-soft: #3D2420;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    padding: env(safe-area-inset-top) 0 calc(var(--tabh) + env(safe-area-inset-bottom) + 16px);
+    -webkit-font-smoothing: antialiased;
+  }
+  main { max-width: 560px; margin: 0 auto; padding: 8px 16px 0; }
+  h1 { font-size: 30px; line-height: 1.15; margin: 14px 0 2px; letter-spacing: -0.02em; font-weight: 700; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 26px 4px 8px; font-weight: 600; }
+  .sub { color: var(--muted); margin: 0 0 4px; }
+  .card { background: var(--card); border-radius: var(--radius); padding: 16px; border: 1px solid var(--line); }
+  .card + .card { margin-top: 10px; }
+  .row { display: flex; align-items: center; gap: 12px; }
+  .grow { flex: 1; min-width: 0; }
+  button { font: inherit; color: inherit; }
+  .btn {
+    appearance: none; border: 0; border-radius: 12px; padding: 12px 16px; font-weight: 600;
+    background: var(--accent); color: #fff; cursor: pointer; min-height: 44px;
+  }
+  .btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--line); }
+  .btn.small { padding: 8px 12px; min-height: 36px; font-size: 14px; }
+  .btn.danger { background: transparent; color: var(--stop); border: 1px solid var(--line); }
+
+  /* score picker */
+  .scores { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 12px; }
+  .scores button {
+    appearance: none; border: 1px solid var(--line); background: var(--bg); border-radius: 12px;
+    height: 48px; font-size: 18px; font-weight: 600; cursor: pointer;
+  }
+  .scores button.sel { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .scale { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; margin-top: 8px; }
+  .big { font-size: 44px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
+  .msg { border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-size: 15px; }
+  .msg.good { background: var(--accent-soft); }
+  .msg.warn { background: var(--warn-soft); }
+  .msg.stop { background: var(--stop-soft); }
+  .msg b { display: block; margin-bottom: 2px; }
+
+  /* checklist */
+  .list { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .item { border-top: 1px solid var(--line); }
+  .item:first-child { border-top: 0; }
+  .item-head { display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 60px; }
+  .check {
+    flex: none; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line);
+    background: transparent; display: grid; place-items: center; cursor: pointer; padding: 0;
+  }
+  .check svg { width: 16px; height: 16px; opacity: 0; }
+  .item.done .check { background: var(--accent); border-color: var(--accent); }
+  .item.done .check svg { opacity: 1; }
+  .item.done .name { color: var(--muted); }
+  .item.flag .check { border-color: var(--stop); }
+  .name { font-weight: 600; }
+  .dose { color: var(--muted); font-size: 14px; }
+  .more {
+    flex: none; appearance: none; border: 0; background: transparent; color: var(--muted);
+    width: 36px; height: 36px; border-radius: 10px; cursor: pointer; display: grid; place-items: center;
+  }
+  .more svg { transition: transform .2s; }
+  .item.open .more svg { transform: rotate(180deg); }
+  .how { display: none; padding: 0 14px 14px 56px; color: var(--ink); font-size: 15px; }
+  .item.open .how { display: block; }
+  .how p { margin: 0 0 10px; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; color: var(--stop); background: var(--stop-soft); border-radius: 6px; padding: 1px 7px; margin-left: 6px; vertical-align: 2px; }
+
+  .progress { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 10px; }
+  .progress > div { height: 100%; background: var(--accent); border-radius: 99px; transition: width .3s; }
+  .alldone { text-align: center; padding: 6px 0 2px; font-weight: 600; color: var(--accent); }
+
+  textarea {
+    width: 100%; min-height: 80px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg);
+    color: var(--ink); font: inherit; padding: 10px 12px; resize: vertical;
+  }
+
+  /* stats */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
+  .stat .v { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+  .stat .l { color: var(--muted); font-size: 13px; }
+  .chart svg { width: 100%; height: auto; display: block; }
+  .chart .axis { fill: var(--muted); font-size: 10px; }
+  .hist .day { display: flex; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .hist .day:first-child { border-top: 0; }
+  .pill { flex: none; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font-weight: 700; background: var(--bg); border: 1px solid var(--line); }
+  .muted { color: var(--muted); }
+  .small { font-size: 14px; }
+  ul.plain { margin: 6px 0 0; padding-left: 20px; }
+  ul.plain li { margin: 4px 0; }
+  ol.steps { margin: 6px 0 0; padding-left: 22px; }
+  ol.steps li { margin: 6px 0; }
+
+  .seg { display: flex; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 3px; }
+  .seg button { flex: 1; appearance: none; border: 0; background: transparent; border-radius: 9px; padding: 9px; font-weight: 600; cursor: pointer; color: var(--muted); }
+  .seg button.sel { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+
+  /* tab bar */
+  nav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    border-top: 1px solid var(--line);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  nav .tabs { display: flex; max-width: 560px; margin: 0 auto; height: var(--tabh); }
+  nav button {
+    flex: 1; appearance: none; border: 0; background: transparent; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  nav button svg { width: 24px; height: 24px; }
+  nav button.sel { color: var(--accent); }
+  .view { display: none; }
+  .view.sel { display: block; }
+  .toast {
+    position: fixed; left: 50%; bottom: calc(var(--tabh) + env(safe-area-inset-bottom) + 14px);
+    transform: translateX(-50%) translateY(20px); opacity: 0; transition: .25s;
+    background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 99px; font-size: 14px; font-weight: 600;
+    pointer-events: none; z-index: 20; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .install { display: none; }
+  .install.show { display: block; }
+</style>
+</head>
+<body>
+<main>
+  <!-- TODAY -->
+  <section class="view sel" id="v-today">
+    <p class="sub" id="today-date"></p>
+    <h1 id="today-title">Today</h1>
+    <p class="sub" id="today-phase"></p>
+
+    <div class="card install" id="install-hint" style="margin-top:14px">
+      <b>Add this to your Home Screen</b>
+      <p class="small muted" style="margin:4px 0 0">In Safari, tap Share, then <b>Add to Home Screen</b>. Always open it from that icon, so your scores stay in one place.</p>
+    </div>
+
+    <h2>1 · Before you get out of bed</h2>
+    <div class="list" id="list-bed"></div>
+
+    <h2>2 · Rate your first 10 steps</h2>
+    <div class="card" id="score-card"></div>
+
+    <h2 id="routine-h">3 · Daily routine</h2>
+    <div class="card" style="padding:14px 16px">
+      <div class="row"><div class="grow"><b id="done-count">0 of 0 done</b></div><span class="muted small" id="routine-time"></span></div>
+      <div class="progress"><div id="done-bar" style="width:0"></div></div>
+      <div class="alldone" id="all-done" hidden>All done today. Nice work.</div>
+    </div>
+    <div class="list" id="list-routine" style="margin-top:10px"></div>
+
+    <h2>Optional · Evening</h2>
+    <div class="list" id="list-extra"></div>
+
+    <h2>Notes for the physio</h2>
+    <div class="card">
+      <textarea id="note" placeholder="Anything that flared, felt easier, or questions to ask…"></textarea>
+    </div>
+  </section>
+
+  <!-- PROGRESS -->
+  <section class="view" id="v-progress">
+    <h1>Progress</h1>
+    <p class="sub">Morning first-steps pain is the number that matters most.</p>
+    <h2>Summary</h2>
+    <div class="stats">
+      <div class="stat"><div class="v" id="st-streak">0</div><div class="l">day streak</div></div>
+      <div class="stat"><div class="v" id="st-avg">–</div><div class="l">7-day average</div></div>
+      <div class="stat"><div class="v" id="st-days">0</div><div class="l">routines done</div></div>
+    </div>
+    <h2>First-steps pain · last 28 days</h2>
+    <div class="card chart" id="chart"></div>
+    <div class="card" id="trend-card" style="margin-top:10px"></div>
+    <h2>The pain rule</h2>
+    <div class="card small">
+      <ul class="plain" style="margin:0">
+        <li><b>0–3 during exercise is fine</b>, as long as it settles within a day and the next morning's score is no worse.</li>
+        <li><b>Next morning worse?</b> Go back to the previous level for 2–3 days.</li>
+        <li><b>Sharp pain, or above 5?</b> Stop that exercise and skip it until the physio has looked.</li>
+      </ul>
+    </div>
+    <h2>History</h2>
+    <div class="card hist" id="history"></div>
+  </section>
+
+  <!-- INFO -->
+  <section class="view" id="v-info">
+    <h1>Plan &amp; settings</h1>
+    <h2>Current phase</h2>
+    <div class="card">
+      <div class="seg" id="phase-seg">
+        <button data-p="1">Phase 1</button>
+        <button data-p="2">Phase 2</button>
+      </div>
+      <p class="small muted" style="margin:10px 0 0" id="phase-desc"></p>
+    </div>
+
+    <h2>Get seen urgently if</h2>
+    <div class="card small" style="border-color:var(--stop)">
+      <ul class="plain" style="margin:0">
+        <li>You feel a sudden snap at the Achilles, or can't rise onto your toes.</li>
+        <li>Numbness or weakness spreads up the leg.</li>
+        <li>Back pain comes with leg symptoms, or with bladder or bowel changes.</li>
+        <li>Severe muscle pain or weakness, or dark cola-coloured urine.</li>
+      </ul>
+    </div>
+
+    <h2>Daily reminder</h2>
+    <div class="card small">
+      <p style="margin:0 0 6px">Set this up once in the iPhone <b>Shortcuts</b> app:</p>
+      <ol class="steps">
+        <li>Open Shortcuts, tap <b>Automation</b>, then <b>+</b> and choose <b>Time of Day</b>.</li>
+        <li>Pick a time (e.g. 7:00 am), set <b>Repeat: Daily</b> and <b>Run Immediately</b>, then tap Next.</li>
+        <li>Choose <b>New Blank Automation</b>, add the action <b>Show Notification</b>, and type something like "First Steps: 2-minute bed routine, then rate your first steps".</li>
+        <li>Optional: add a second automation in the evening for the daily routine.</li>
+      </ol>
+      <p class="muted" style="margin:8px 0 0">Keep the First Steps icon on your first Home Screen page or in the dock so it's one tap away after the reminder.</p>
+    </div>
+
+    <h2>Backup</h2>
+    <div class="card small">
+      <p style="margin:0 0 10px">Your scores live only on this phone. Save a backup now and then, or to show the physio.</p>
+      <div class="row" style="flex-wrap:wrap">
+        <button class="btn small" id="export">Save backup</button>
+        <button class="btn small ghost" id="import-btn">Restore backup</button>
+        <input type="file" id="import" accept="application/json,.json" hidden>
+      </div>
+    </div>
+
+    <h2>Reset</h2>
+    <div class="card small">
+      <button class="btn small danger" id="reset">Delete all data</button>
+    </div>
+    <p class="small muted" style="text-align:center;margin:24px 0 8px">First Steps · the physio's advice comes first</p>
+  </section>
+</main>
+
+<nav>
+  <div class="tabs">
+    <button data-v="today" class="sel">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>
+      Today
+    </button>
+    <button data-v="progress">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/></svg>
+      Progress
+    </button>
+    <button data-v="info">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.5"/></svg>
+      Plan
+    </button>
+  </div>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------- Plan content (edit here when the plan changes) ----------
+  const BED = [
+    { id: 'pumps', name: 'Ankle pumps', dose: '20 each foot',
+      how: ['Lying on your back, point your toes away, then pull them back toward you. Keep it smooth and steady.',
+            'This wakes up the calf and heel before they take your weight.'] },
+    { id: 'towel', name: 'Towel stretch', dose: '3 × 20 s each foot',
+      how: ['Sit up in bed with your legs straight. Loop a towel around the ball of your foot and gently pull your toes toward you until you feel a stretch in the calf and sole.',
+            'Hold, relax, repeat. Gentle, never sharp.'] },
+    { id: 'slippers', name: 'Slippers on for the first steps', dose: 'Keep them by the bed',
+      how: ['Put your slippers on before you stand, then rate your first 10 steps below.'] },
+  ];
+
+  const PHASES = {
+    1: {
+      label: 'Phase 1', weeks: 'Weeks 1–4', time: '≈ 10 min',
+      desc: 'Gentle loading for the feet, calves and hips, plus back care. Move to Phase 2 after at least 2 weeks of first-steps scores trending down (or steady and low), when everything here feels easy, and with the physio\'s OK.',
+      items: [
+        { id: 'hold', name: 'Calf raise hold', dose: '3 × 20–30 s, 1 min rest',
+          how: ['Stand facing the kitchen bench with your hands resting on it. Rise halfway onto your toes on both feet and hold still.',
+                'Lower slowly. Mild effort is fine; it shouldn\'t feel sharp. Holds like this often ease tendon pain.'] },
+        { id: 'seatedraise', name: 'Seated heel raises', dose: '2 × 12 · 3 s up, 3 s down',
+          how: ['Sit with your feet flat. Slowly lift both heels as high as you can, then lower slowly.',
+                'When it\'s easy, rest a 5 kg dumbbell across your knees.'] },
+        { id: 'arch', name: 'Arch lifts', dose: '10 × 5 s each foot',
+          how: ['Sit with your foot flat and toes relaxed. Draw the ball of your foot toward your heel so the arch lifts, without curling your toes.',
+                'Hold for 5 seconds, relax.'] },
+        { id: 'scrunch', name: 'Towel scrunches', dose: '1 min each foot',
+          how: ['Sit with a towel flat on the floor under your foot. Use your toes to pull the towel toward you, bit by bit.'] },
+        { id: 'wallstretch', name: 'Wall calf stretch', dose: '30 s straight knee + 30 s bent knee, each leg',
+          how: ['Hands on a wall, one foot back with the heel down, on flat ground. With the back knee straight, lean in until you feel the calf.',
+                'Then bend the back knee slightly to stretch lower down. Keep it gentle, and don\'t hang your heel off a step.'] },
+        { id: 'bridge', name: 'Glute bridges', dose: '2 × 10',
+          how: ['Lie on your back with knees bent and feet flat. Squeeze your bum and lift your hips until your body is straight from shoulders to knees.',
+                'Lower slowly.'] },
+        { id: 'sitstand', name: 'Sit-to-stand', dose: '2 × 8, no hands',
+          how: ['Sit on a firm chair, feet hip-width apart. Lean forward slightly and stand up without using your hands.',
+                'Sit back down slowly and with control.'] },
+        { id: 'birddog', name: 'Bird dogs', dose: '2 × 6 each side · 5 s hold',
+          how: ['On hands and knees. Reach one arm forward and the opposite leg back until they\'re level with your body.',
+                'Keep your back flat and still. Hold, return, then swap sides.'] },
+        { id: 'deadbug', name: 'Dead bugs', dose: '2 × 6 each side',
+          how: ['Lie on your back, arms pointing at the ceiling, knees bent at 90° above your hips. Gently press your lower back into the floor.',
+                'Slowly lower one arm overhead and the opposite leg toward the floor, then return and swap.'] },
+      ],
+    },
+    2: {
+      label: 'Phase 2', weeks: 'Weeks 5–8', time: '≈ 15 min',
+      desc: 'More standing strength and balance. Only switch here when Phase 1 feels easy, scores are trending down or steady and low, and the physio agrees.',
+      items: [
+        { id: 'standraise', name: 'Standing calf raises', dose: '3 × 12, building to 3 × 15',
+          how: ['Hands on the bench. Rise slowly onto your toes on both feet, then lower slowly.',
+                'When 3 × 15 is easy, shift more of your weight onto one leg.'] },
+        { id: 'towelraise', name: 'Towel-under-toes calf raises', dose: '3 × 10',
+          how: ['Put a rolled towel on the floor. Stand with your toes on it and heels on the floor, then rise up slowly and lower slowly.',
+                'Start on both feet. This loads the tissue under the heel.'] },
+        { id: 'balance', name: 'Single-leg balance', dose: '30 s each side',
+          how: ['Stand next to the bench and lift one foot. Touch the bench only if you need to.'] },
+        { id: 'chairsquat', name: 'Squat to a chair', dose: '3 × 10',
+          how: ['Stand in front of a chair, feet hip-width apart. Sit your hips back and down until you lightly touch the chair, then stand back up.'] },
+        { id: 'slbridge', name: 'Single-leg glute bridge', dose: '2 × 8 each side',
+          how: ['Like a glute bridge, but with one foot lifted off the floor. Keep your hips level.'] },
+        { id: 'pushup', name: 'Incline push-ups', dose: '2 × 8',
+          how: ['Hands on the kitchen bench, body straight from head to heels. Lower your chest toward the bench, then push back up.'] },
+        { id: 'row', name: 'One-arm dumbbell row', dose: '2 × 10 each side · 5 kg',
+          how: ['One hand and knee on a chair for support, back flat. Pull the dumbbell up toward your hip, then lower slowly.'] },
+        { id: 'sideplank', name: 'Side plank on knees', dose: '2 × 15–20 s each side',
+          how: ['Lie on your side propped on your forearm, knees bent. Lift your hips so you\'re straight from head to knees, and hold.'] },
+        { id: 'birddog', name: 'Bird dogs', dose: '2 × 6 each side · 5 s hold',
+          how: ['On hands and knees. Reach one arm forward and the opposite leg back until they\'re level with your body.',
+                'Keep your back flat and still. Hold, return, then swap sides.'] },
+        { id: 'deadbug', name: 'Dead bugs', dose: '2 × 6 each side',
+          how: ['Lie on your back, arms pointing at the ceiling, knees bent at 90° above your hips. Gently press your lower back into the floor.',
+                'Slowly lower one arm overhead and the opposite leg toward the floor, then return and swap.'] },
+        { id: 'walk', name: 'Walking', dose: '10 min easy, non-work days',
+          how: ['In good shoes. Add 2 minutes a week if the pain rule is passing.',
+                'On work days, just tick this off — your shift counts.'] },
+      ],
+    },
+  };
+
+  const EXTRA = [
+    { id: 'bottle', name: 'Frozen bottle roll', dose: '1–2 min each foot',
+      how: ['Sitting down, roll the arch of your foot slowly over a frozen water bottle.'] },
+  ];
+
+  // ---------- Storage ----------
+  const KEY = 'firststeps.v1';
+  const blank = () => ({ version: 1, phase: 1, phaseStart: todayKey(), days: {} });
+  let state;
+  function load() {
+    try { state = JSON.parse(localStorage.getItem(KEY)) || blank(); }
+    catch (e) { state = blank(); }
+    if (!state.days) state.days = {};
+    if (!state.phase) state.phase = 1;
+    if (!state.phaseStart) state.phaseStart = todayKey();
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); }
+    catch (e) { toast('Couldn\'t save — storage is full or blocked'); }
+  }
+  if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(() => {}); }
+
+  // ---------- Dates ----------
+  function keyOf(d) {
+    const y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, '0'), dd = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${dd}`;
+  }
+  function todayKey() { return keyOf(new Date()); }
+  function parseKey(k) { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); }
+  function addDays(k, n) { const d = parseKey(k); d.setDate(d.getDate() + n); return keyOf(d); }
+  function daysBetween(a, b) { return Math.round((parseKey(b) - parseKey(a)) / 86400000); }
+  const fmtLong = k => parseKey(k).toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' });
+  const fmtShort = k => parseKey(k).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
+
+  function day(k) {
+    if (!state.days[k]) state.days[k] = { score: null, done: {}, flag: {}, note: '' };
+    const d = state.days[k];
+    d.done = d.done || {}; d.flag = d.flag || {};
+    return d;
+  }
+  const peek = k => state.days[k];
+  function lastScoreBefore(k) {
+    const keys = Object.keys(state.days).filter(x => x < k && state.days[x].score != null).sort();
+    return keys.length ? { key: keys[keys.length - 1], score: state.days[keys[keys.length - 1]].score } : null;
+  }
+
+  // ---------- UI helpers ----------
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const CHEV = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+  let toastT;
+  function toast(t) {
+    const el = $('#toast'); el.textContent = t; el.classList.add('show');
+    clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 1800);
+  }
+  const openItems = new Set();
+
+  function renderList(el, items, k, opts = {}) {
+    const d = day(k);
+    el.innerHTML = items.map(it => {
+      const done = !!d.done[it.id], flag = !!d.flag[it.id], open = openItems.has(it.id);
+      return `<div class="item${done ? ' done' : ''}${flag ? ' flag' : ''}${open ? ' open' : ''}" data-id="${it.id}">
+        <div class="item-head">
+          <button class="check" aria-label="Mark ${esc(it.name)} done" data-act="toggle">${CHECK}</button>
+          <div class="grow" data-act="expand">
+            <div class="name">${esc(it.name)}${flag ? '<span class="tag">skipped – hurt</span>' : ''}</div>
+            <div class="dose">${esc(it.dose)}</div>
+          </div>
+          <button class="more" aria-label="How to do it" data-act="expand">${CHEV}</button>
+        </div>
+        <div class="how">
+          ${it.how.map(p => `<p>${esc(p)}</p>`).join('')}
+          ${opts.flaggable ? (flag
+            ? `<div class="msg stop" style="margin-top:4px"><b>Skip this one for now.</b>Leave it out until the physio has looked at it.</div>
+               <button class="btn small ghost" data-act="unflag" style="margin-top:10px">It's fine again — undo</button>`
+            : `<button class="btn small danger" data-act="flag">Sharp pain or above 5/10</button>`) : ''}
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function onListClick(e) {
+    const actEl = e.target.closest('[data-act]'); if (!actEl) return;
+    const item = e.target.closest('.item'); if (!item) return;
+    const id = item.dataset.id, act = actEl.dataset.act, k = todayKey(), d = day(k);
+    if (act === 'toggle') {
+      d.done[id] = !d.done[id];
+      if (d.done[id] && navigator.vibrate) navigator.vibrate(10);
+    } else if (act === 'expand') {
+      openItems.has(id) ? openItems.delete(id) : openItems.add(id);
+    } else if (act === 'flag') {
+      d.flag[id] = true; d.done[id] = false;
+      toast('Noted — skip it until the physio has looked');
+    } else if (act === 'unflag') {
+      delete d.flag[id];
+    }
+    save(); renderToday();
+  }
+
+  // ---------- Today ----------
+  function renderToday() {
+    const k = todayKey(), d = day(k), ph = PHASES[state.phase];
+    $('#today-date').textContent = fmtLong(k);
+    const h = new Date().getHours();
+    $('#today-title').textContent = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+    const wk = Math.max(1, Math.floor(daysBetween(state.phaseStart, k) / 7) + 1);
+    $('#today-phase').textContent = `${ph.label} · week ${wk}`;
+    $('#routine-h').textContent = `3 · Daily routine · ${ph.label}`;
+    $('#routine-time').textContent = ph.time;
+
+    renderList($('#list-bed'), BED, k);
+    renderList($('#list-routine'), ph.items, k, { flaggable: true });
+    renderList($('#list-extra'), EXTRA, k);
+
+    const active = ph.items.filter(it => !d.flag[it.id]);
+    const n = active.filter(it => d.done[it.id]).length;
+    $('#done-count').textContent = `${n} of ${active.length} done`;
+    $('#done-bar').style.width = active.length ? `${(n / active.length) * 100}%` : '0';
+    $('#all-done').hidden = !(active.length && n === active.length);
+
+    renderScore(k, d);
+    const note = $('#note');
+    if (document.activeElement !== note) note.value = d.note || '';
+  }
+
+  let editingScore = false;
+  function renderScore(k, d) {
+    const el = $('#score-card');
+    if (d.score == null || editingScore) {
+      let btns = '';
+      for (let i = 0; i <= 10; i++) btns += `<button data-s="${i}" class="${d.score === i ? 'sel' : ''}">${i}</button>`;
+      el.innerHTML = `<div class="small">How painful were your first 10 steps this morning?</div>
+        <div class="scores">${btns}</div>
+        <div class="scale"><span>0 · no pain</span><span>10 · worst</span></div>`;
+      el.querySelectorAll('[data-s]').forEach(b => b.onclick = () => {
+        d.score = Number(b.dataset.s); d.scoredAt = new Date().toISOString();
+        editingScore = false; save(); renderToday();
+        toast('Score saved');
+      });
+      return;
+    }
+    const prev = lastScoreBefore(k);
+    let msg = '';
+    if (!prev) {
+      msg = `<div class="msg good"><b>First score logged.</b>Tomorrow you'll see how it compares.</div>`;
+    } else if (d.score > prev.score) {
+      msg = `<div class="msg warn"><b>Worse than ${esc(fmtShort(prev.key))} (${prev.score}/10).</b>Ease off for 2–3 days: go back to the previous level, or do fewer sets and skip anything that flared. Jot down what you did yesterday for the physio.</div>`;
+    } else if (d.score < prev.score) {
+      msg = `<div class="msg good"><b>Better than ${esc(fmtShort(prev.key))} (${prev.score}/10).</b>Carry on with today's routine as normal.</div>`;
+    } else {
+      msg = `<div class="msg good"><b>Same as ${esc(fmtShort(prev.key))}.</b>Steady is fine. Carry on with today's routine.</div>`;
+    }
+    el.innerHTML = `<div class="row"><div class="big">${d.score}<span class="muted" style="font-size:20px;font-weight:600">/10</span></div>
+      <div class="grow small muted">first-steps pain today</div>
+      <button class="btn small ghost" id="edit-score">Change</button></div>${msg}`;
+    $('#edit-score').onclick = () => { editingScore = true; renderToday(); };
+  }
+
+  // ---------- Progress ----------
+  function routineDone(k) {
+    const d = peek(k); if (!d) return false;
+    const ph = PHASES[d.phase || state.phase];
+    const active = ph.items.filter(it => !(d.flag || {})[it.id]);
+    return active.length > 0 && active.every(it => (d.done || {})[it.id]);
+  }
+  function anyActivity(k) {
+    const d = peek(k); if (!d) return false;
+    return d.score != null || Object.values(d.done || {}).some(Boolean);
+  }
+  function renderProgress() {
+    const k = todayKey();
+    // streak: consecutive days with a score or any exercise ticked; today may still be pending
+    let s = 0, cur = anyActivity(k) ? k : addDays(k, -1);
+    while (anyActivity(cur)) { s++; cur = addDays(cur, -1); }
+    $('#st-streak').textContent = s;
+    const last7 = [...Array(7)].map((_, i) => peek(addDays(k, -i))).filter(d => d && d.score != null).map(d => d.score);
+    $('#st-avg').textContent = last7.length ? (last7.reduce((a, b) => a + b, 0) / last7.length).toFixed(1) : '–';
+    $('#st-days').textContent = Object.keys(state.days).filter(routineDone).length;
+
+    // chart
+    const N = 28, W = 340, H = 170, L = 24, R = 8, T = 10, B = 24;
+    const xs = i => L + (i / (N - 1)) * (W - L - R);
+    const ys = v => T + (1 - v / 10) * (H - T - B);
+    let grid = '';
+    [0, 5, 10].forEach(v => {
+      grid += `<line x1="${L}" x2="${W - R}" y1="${ys(v)}" y2="${ys(v)}" stroke="var(--line)" stroke-width="1"/>
+               <text class="axis" x="${L - 6}" y="${ys(v) + 3}" text-anchor="end">${v}</text>`;
+    });
+    // 0–3 "fine" band
+    grid = `<rect x="${L}" y="${ys(3)}" width="${W - L - R}" height="${ys(0) - ys(3)}" fill="var(--accent-soft)" opacity=".7"/>` + grid;
+    let path = '', dots = '', pen = false, labels = '';
+    for (let i = 0; i < N; i++) {
+      const dk = addDays(k, i - (N - 1)), d = peek(dk);
+      if (i === 0 || i === N - 1 || i === Math.floor((N - 1) / 2)) {
+        labels += `<text class="axis" x="${xs(i)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === N - 1 ? 'end' : 'middle'}">${esc(parseKey(dk).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }))}</text>`;
+      }
+      if (d && d.score != null) {
+        path += `${pen ? 'L' : 'M'}${xs(i).toFixed(1)},${ys(d.score).toFixed(1)} `; pen = true;
+        dots += `<circle cx="${xs(i)}" cy="${ys(d.score)}" r="3.5" fill="var(--accent)"/>`;
+      } else { pen = false; }
+    }
+    const hasData = dots.length > 0;
+    $('#chart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="First-steps pain over the last 28 days">
+      ${grid}<path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>${dots}${labels}
+      ${hasData ? '' : `<text class="axis" x="${W / 2}" y="${H / 2}" text-anchor="middle" style="font-size:13px">Scores will appear here</text>`}
+      </svg><div class="small muted" style="margin-top:6px">Shaded band: 0–3, the "fine" zone.</div>`;
+
+    // trend (Phase 1 → 2 readiness)
+    const wk = off => [...Array(7)].map((_, i) => peek(addDays(k, -i - off))).filter(d => d && d.score != null).map(d => d.score);
+    const a = wk(0), b = wk(7);
+    let t;
+    if (a.length < 4 || b.length < 4) {
+      t = `<b>Trend</b><div class="small muted" style="margin-top:2px">Log at least 4 scores in each of the last two weeks to see a trend.</div>`;
+    } else {
+      const ma = a.reduce((x, y) => x + y, 0) / a.length, mb = b.reduce((x, y) => x + y, 0) / b.length;
+      const diff = ma - mb;
+      const word = diff <= -0.5 ? 'Trending down — good' : diff >= 0.5 ? 'Trending up — ease off and tell the physio' : (ma <= 3 ? 'Steady and low' : 'Steady');
+      t = `<b>Trend: ${word}</b><div class="small muted" style="margin-top:2px">This week ${ma.toFixed(1)} vs last week ${mb.toFixed(1)}.${state.phase === 1 && (diff <= -0.5 || ma <= 3) ? ' If Phase 1 also feels easy, ask the physio about moving to Phase 2.' : ''}</div>`;
+    }
+    $('#trend-card').innerHTML = t;
+
+    // history
+    const keys = Object.keys(state.days).filter(anyActivityOrNote).sort().reverse().slice(0, 60);
+    $('#history').innerHTML = keys.length ? keys.map(dk => {
+      const d = state.days[dk], ph = PHASES[d.phase || state.phase];
+      const n = ph.items.filter(it => d.done[it.id]).length;
+      const flags = ph.items.filter(it => d.flag[it.id]).map(it => it.name);
+      return `<div class="day"><div class="pill">${d.score != null ? d.score : '–'}</div><div class="grow">
+        <div><b>${esc(fmtShort(dk))}</b> <span class="muted small">· ${n}/${ph.items.length} exercises</span></div>
+        ${flags.length ? `<div class="small" style="color:var(--stop)">Hurt: ${esc(flags.join(', '))}</div>` : ''}
+        ${d.note ? `<div class="small muted">${esc(d.note)}</div>` : ''}
+      </div></div>`;
+    }).join('') : '<div class="muted small">Nothing logged yet.</div>';
+  }
+  const anyActivityOrNote = k => anyActivity(k) || !!(state.days[k] && state.days[k].note);
+
+  // ---------- Info ----------
+  function renderInfo() {
+    document.querySelectorAll('#phase-seg button').forEach(b => b.classList.toggle('sel', Number(b.dataset.p) === state.phase));
+    const ph = PHASES[state.phase];
+    $('#phase-desc').textContent = `${ph.weeks} · ${ph.time} a day. ${ph.desc}`;
+  }
+  document.querySelectorAll('#phase-seg button').forEach(b => b.onclick = () => {
+    const p = Number(b.dataset.p); if (p === state.phase) return;
+    if (!confirm(`Switch to ${PHASES[p].label}? Only do this when the physio agrees.`)) return;
+    state.phase = p; state.phaseStart = todayKey(); save(); openItems.clear(); renderAll();
+    toast(`Switched to ${PHASES[p].label}`);
+  });
+
+  $('#export').onclick = async () => {
+    const data = JSON.stringify(state, null, 2);
+    const name = `first-steps-backup-${todayKey()}.json`;
+    try {
+      const file = new File([data], name, { type: 'application/json' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'First Steps backup' });
+        return;
+      }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+    a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+  $('#import-btn').onclick = () => $('#import').click();
+  $('#import').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const obj = JSON.parse(await f.text());
+      if (!obj || typeof obj.days !== 'object') throw new Error('bad');
+      if (!confirm('Replace everything on this phone with this backup?')) return;
+      state = obj; save(); load(); renderAll(); toast('Backup restored');
+    } catch (err) { toast('That file isn\'t a First Steps backup'); }
+    e.target.value = '';
+  };
+  $('#reset').onclick = () => {
+    if (!confirm('Delete all scores and history on this phone? This can\'t be undone.')) return;
+    state = blank(); save(); renderAll(); toast('All data deleted');
+  };
+
+  // ---------- Wiring ----------
+  ['#list-bed', '#list-routine', '#list-extra'].forEach(s => $(s).addEventListener('click', onListClick));
+  let noteT;
+  $('#note').addEventListener('input', e => {
+    clearTimeout(noteT);
+    noteT = setTimeout(() => { day(todayKey()).note = e.target.value; save(); }, 300);
+  });
+  $('#note').addEventListener('blur', e => { day(todayKey()).note = e.target.value; save(); });
+
+  function show(v) {
+    document.querySelectorAll('.view').forEach(x => x.classList.toggle('sel', x.id === 'v-' + v));
+    document.querySelectorAll('nav button').forEach(b => b.classList.toggle('sel', b.dataset.v === v));
+    if (v === 'progress') renderProgress();
+    if (v === 'info') renderInfo();
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.dataset.v));
+
+  function renderAll() { day(todayKey()).phase = state.phase; renderToday(); renderProgress(); renderInfo(); }
+
+  // Re-render when reopened (e.g. the next morning) so "today" is right
+  let lastKey = todayKey();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      if (todayKey() !== lastKey) { lastKey = todayKey(); editingScore = false; openItems.clear(); }
+      load(); renderAll();
+    }
+  });
+
+  // Install hint when opened in Safari rather than from the Home Screen
+  const standalone = window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
+  if (!standalone && /iPhone|iPad|iPod/.test(navigator.userAgent)) $('#install-hint').classList.add('show');
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+
+  load(); renderAll();
+})();
+</script>
+</body>
+</html>
