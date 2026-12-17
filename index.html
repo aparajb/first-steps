@@ -186,6 +186,7 @@
 
     <h2>1 · Before you get out of bed</h2>
     <div class="list" id="list-bed"></div>
+    <p class="small muted" id="iron-next" style="margin:8px 4px 0" hidden></p>
 
     <h2>2 · Rate your first 10 steps</h2>
     <div class="card" id="score-card"></div>
@@ -314,6 +315,9 @@
     { id: 'towel', name: 'Towel stretch', dose: '3 × 20 s each foot',
       how: ['Sit up in bed with your legs straight. Loop a towel around the ball of your foot and gently pull your toes toward you until you feel a stretch in the calf and sole.',
             'Hold, relax, repeat. Gentle, never sharp.'] },
+    { id: 'iron', name: 'Iron tablet', dose: 'Every second day', ironOnly: true,
+      how: ['Take it with water or a little orange juice (vitamin C helps it absorb).',
+            'Keep it away from milk, yoghurt, cheese, calcium, tea and coffee for a couple of hours, since they block absorption.'] },
     { id: 'slippers', name: 'Slippers on for the first steps', dose: 'Keep them by the bed',
       how: ['Put your slippers on before you stand, then rate your first 10 steps below.'] },
   ];
@@ -385,6 +389,11 @@
       ],
     },
   };
+
+  // Iron every second day. She last took it on this date before the app tracked it;
+  // after that, the schedule follows the last day it was ticked off.
+  const IRON_LAST_BEFORE_APP = '2026-12-18';
+  const IRON_EVERY = 2;
 
   const EXTRA = [
     { id: 'bottle', name: 'Frozen bottle roll', dose: '1–2 min each foot',
@@ -497,7 +506,10 @@
     $('#routine-h').textContent = `3 · Daily routine · ${ph.label}`;
     $('#routine-time').textContent = ph.time;
 
-    renderList($('#list-bed'), BED, k);
+    const iron = ironStatus(k);
+    renderList($('#list-bed'), BED.filter(it => !it.ironOnly || iron.show), k);
+    $('#iron-next').textContent = iron.show ? '' : `Iron: next due ${fmtShort(iron.next)}`;
+    $('#iron-next').hidden = iron.show;
     renderList($('#list-routine'), ph.items, k, { flaggable: true });
     renderList($('#list-extra'), EXTRA, k);
 
@@ -510,6 +522,18 @@
     renderScore(k, d);
     const note = $('#note');
     if (document.activeElement !== note) note.value = d.note || '';
+  }
+
+  // Last day before today the iron was taken (ticked, or the pre-app date)
+  function ironStatus(k) {
+    let last = IRON_LAST_BEFORE_APP <= k ? IRON_LAST_BEFORE_APP : null;
+    Object.keys(state.days).forEach(dk => {
+      if (dk < k && state.days[dk].done && state.days[dk].done.iron && (!last || dk > last)) last = dk;
+    });
+    const takenToday = !!(peek(k) && peek(k).done && peek(k).done.iron);
+    if (last === k) return { show: false, next: addDays(k, IRON_EVERY) }; // the pre-app day itself
+    const due = !last || daysBetween(last, k) >= IRON_EVERY;
+    return { show: due || takenToday, next: last ? addDays(last, IRON_EVERY) : k };
   }
 
   let editingScore = false;
