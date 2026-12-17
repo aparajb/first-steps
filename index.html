@@ -390,9 +390,9 @@
     },
   };
 
-  // Iron every second day. She last took it on this date before the app tracked it;
-  // after that, the schedule follows the last day it was ticked off.
-  const IRON_LAST_BEFORE_APP = '2026-12-18';
+  // Iron every second day. The schedule follows the last day it was ticked off.
+  // Optionally set a 'YYYY-MM-DD' date it was last taken before using the app.
+  const IRON_LAST_BEFORE_APP = null;
   const IRON_EVERY = 2;
 
   const EXTRA = [
@@ -526,7 +526,7 @@
 
   // Last day before today the iron was taken (ticked, or the pre-app date)
   function ironStatus(k) {
-    let last = IRON_LAST_BEFORE_APP <= k ? IRON_LAST_BEFORE_APP : null;
+    let last = IRON_LAST_BEFORE_APP && IRON_LAST_BEFORE_APP <= k ? IRON_LAST_BEFORE_APP : null;
     Object.keys(state.days).forEach(dk => {
       if (dk < k && state.days[dk].done && state.days[dk].done.iron && (!last || dk > last)) last = dk;
     });

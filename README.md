@@ -17,7 +17,7 @@ All data stays in the phone's local storage. Nothing is sent anywhere, and the r
 3. Go to **Settings → Pages**. Under **Build and deployment**, choose **Deploy from a branch**, select `main` and `/ (root)`, then save.
 4. After a minute or so, the site is live at `https://<your-username>.github.io/first-steps/`.
 
-## Install it on her iPhone
+## Install it on an iPhone
 
 1. Open the link in **Safari**.
 2. Tap **Share → Add to Home Screen**, then **Add**.
@@ -28,9 +28,9 @@ All data stays in the phone's local storage. Nothing is sent anywhere, and the r
 1. Open **Shortcuts → Automation → + → Time of Day**.
 2. Pick a time, set **Repeat: Daily** and **Run Immediately**, then tap **Next**.
 3. Choose **New Blank Automation**, add **Show Notification**, and enter something like "First Steps: 2-minute bed routine, then rate your first steps".
-4. Optional: add a second automation for the daily routine at a time that suits her.
+4. Optional: add a second automation for the daily routine at a time that suits.
 
-The notification is a nudge. She then taps the First Steps icon, so keep it on her first Home Screen page or in the dock.
+The notification is a nudge; tapping it opens Shortcuts, not the app. Keep the First Steps icon on the first Home Screen page or in the dock so it's one tap away.
 
 ## Changing the plan
 
@@ -41,4 +41,4 @@ All exercises live in the `BED`, `PHASES` and `EXTRA` lists near the top of the 
 
 ## Later: real web push
 
-iOS (16.4+) supports push for Home Screen web apps, but the push has to come from a server. One way to do it is a scheduled GitHub Actions workflow or a Cloudflare Worker cron that sends a Web Push message (VAPID keys) to her saved subscription. The app would also need a "Turn on reminders" button and a `push` handler in `sw.js`.
+iOS (16.4+) supports push for Home Screen web apps, but the push has to come from a server. One way to do it is a scheduled GitHub Actions workflow or a Cloudflare Worker cron that sends a Web Push message (VAPID keys) to the saved subscription. The app would also need a "Turn on reminders" button and a `push` handler in `sw.js`.
