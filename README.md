@@ -6,6 +6,8 @@ A small home-screen web app for a daily foot, calf and strength routine. It does
 - **Progress:** a 28-day chart of morning scores, a streak, the week-on-week trend and day-by-day history.
 - **Plan:** a phase switch, urgent warning signs, reminder setup and backup/restore.
 
+Exercises can be done one step at a time: each set and each move gets its own tile, with a hold timer for timed stretches (handling each side) and a short rest timer between sets. A toggle switches back to the full checklist.
+
 The pain rule is built in. If this morning's score is worse than the last one, the app says to ease off for 2–3 days. Any exercise can be marked "sharp pain or above 5/10", which takes it out of the routine until it's undone.
 
 All data stays in the phone's local storage. Nothing is sent anywhere, and the repo holds no personal data.

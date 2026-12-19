@@ -167,6 +167,20 @@
     pointer-events: none; z-index: 20; white-space: nowrap;
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .focus { padding: 18px; }
+  .focus .stepno { font-size: 13px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
+  .focus .fname { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; margin: 4px 0 2px; line-height: 1.2; }
+  .focus .how { display: block; padding: 10px 0 0; }
+  .focus .acts { display: flex; gap: 8px; margin-top: 14px; }
+  .focus .acts .btn { flex: 1; }
+  .focus .next { margin-top: 12px; font-size: 14px; color: var(--muted); }
+  .linkbtn { appearance: none; border: 0; background: none; color: var(--accent); font-weight: 600; font-size: 14px; padding: 8px 0 0; cursor: pointer; margin-right: 14px; }
+  .linkbtn.stopc { color: var(--stop); }
+  .timer { background: var(--accent-soft); border-radius: 14px; padding: 12px 14px; margin-top: 12px; display: flex; align-items: center; gap: 12px; }
+  .timer.rest { background: var(--bg); border: 1px solid var(--line); }
+  .tbig { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 1; }
+  .minihead { display: flex; align-items: center; gap: 10px; margin: 0 4px 8px; font-size: 14px; }
+  .minihead .progress { flex: 1; margin: 0; height: 6px; }
   .install { display: none; }
   .install.show { display: block; }
 </style>
@@ -184,8 +198,10 @@
       <p class="small muted" style="margin:4px 0 0">In Safari, tap Share, then <b>Add to Home Screen</b>. Always open it from that icon, so your scores stay in one place.</p>
     </div>
 
+    <div class="seg" id="mode" style="margin-top:16px"><button data-m="steps">One at a time</button><button data-m="list">Full list</button></div>
+
     <h2>1 · Before you get out of bed</h2>
-    <div class="list" id="list-bed"></div>
+    <div id="sec-bed"></div>
     <p class="small muted" id="iron-next" style="margin:8px 4px 0" hidden></p>
 
     <h2>2 · Rate your first 10 steps</h2>
@@ -197,10 +213,10 @@
       <div class="progress"><div id="done-bar" style="width:0"></div></div>
       <div class="alldone" id="all-done" hidden>All done today. Nice work.</div>
     </div>
-    <div class="list" id="list-routine" style="margin-top:10px"></div>
+    <div id="sec-routine" style="margin-top:10px"></div>
 
     <h2>Optional · Evening</h2>
-    <div class="list" id="list-extra"></div>
+    <div id="sec-extra"></div>
 
     <h2>Notes for the physio</h2>
     <div class="card">
@@ -400,6 +416,37 @@
       how: ['Sitting down, roll the arch of your foot slowly over a frozen water bottle.'] },
   ];
 
+  // ---------- Steps ----------
+  // sets: one tick per set (rest timer after each); labels: custom set names;
+  // parts: one tile per move; hold: seconds for the hold timer; sides: 2 = each side/foot.
+  const META = {
+    towel: { sets: 3, hold: 20, sides: 2, rest: 0 },
+    hold: { sets: 3, hold: 30, rest: 60 },
+    seatedraise: { sets: 2, rest: 60 },
+    arch: { sets: 2, labels: ['Left foot', 'Right foot'], rest: 0 },
+    scrunch: { hold: 60, sides: 2 },
+    wallstretch: { parts: [
+      { name: 'Wall calf stretch · knee straight', dose: '30 s each leg', hold: 30, sides: 2, how: 'Hands on the wall, one foot back with the heel down. Back knee straight; lean in until you feel the calf.' },
+      { name: 'Wall calf stretch · knee bent', dose: '30 s each leg', hold: 30, sides: 2, how: 'Same position, then bend the back knee slightly to stretch lower down. Gentle — flat ground, not a step.' }] },
+    bridge: { sets: 2, rest: 60 }, sitstand: { sets: 2, rest: 60 },
+    birddog: { sets: 2, rest: 60 }, deadbug: { sets: 2, rest: 60 },
+    standraise: { sets: 3, rest: 60 }, towelraise: { sets: 3, rest: 60 }, balance: { hold: 30, sides: 2 },
+    chairsquat: { sets: 3, rest: 60 }, slbridge: { sets: 2, rest: 60 }, pushup: { sets: 2, rest: 60 },
+    row: { sets: 2, rest: 60 }, sideplank: { sets: 2, hold: 20, sides: 2, rest: 60 }, walk: { hold: 600 },
+    bottle: { hold: 60, sides: 2 },
+  };
+  [BED, EXTRA, PHASES[1].items, PHASES[2].items].forEach(list => list.forEach(it => Object.assign(it, META[it.id] || {})));
+
+  function expandItem(it) {
+    if (it.parts) return it.parts.map((p, i) => ({ id: `${it.id}~${i + 1}`, item: it, part: p, label: `${i + 1} of ${it.parts.length}`, hold: p.hold || 0, sides: p.sides || 1 }));
+    if (it.sets) return [...Array(it.sets)].map((_, i) => ({ id: `${it.id}#${i + 1}`, item: it, set: true, rest: it.rest || 0,
+      label: it.labels ? it.labels[i] : `Set ${i + 1} of ${it.sets}`, hold: it.hold || 0, sides: it.sides || 1 }));
+    return [{ id: it.id, item: it, label: '', hold: it.hold || 0, sides: it.sides || 1 }];
+  }
+  const buildSteps = items => items.flatMap(expandItem);
+  const stepDone = (d, st) => !!(d && d.done && (d.done[st.id] || d.done[st.item.id]));
+  const itemComplete = (d, it) => expandItem(it).every(st => stepDone(d, st));
+
   // ---------- Storage ----------
   const KEY = 'firststeps.v1';
   const blank = () => ({ version: 1, phase: 1, phaseStart: todayKey(), days: {} });
@@ -453,45 +500,141 @@
   }
   const openItems = new Set();
 
-  function renderList(el, items, k, opts = {}) {
+  const MODE = () => state.mode === 'list' ? 'list' : 'steps';
+  const skipped = { bed: new Set(), routine: new Set(), extra: new Set() }, doneStack = [];
+  const secSteps = {};
+  let timer = null, tickT = null, audioCtx = null, wakeLock = null;
+  const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+  function howOf(it, st) {
+    if (st && st.part) return st.part.how ? `<p>${esc(st.part.how)}</p>` : '';
+    return (it.how || []).map(p => `<p>${esc(p)}</p>`).join('');
+  }
+  const flagHTML = (it, flag) => flag
+    ? `<div class="msg stop" style="margin-top:4px"><b>Skip this one for now.</b>Leave it out until the physio has looked at it.</div>
+       <button class="btn small ghost" data-act="unflag" data-id="${it.id}" style="margin-top:10px">It's fine again — undo</button>`
+    : `<button class="btn small danger" data-act="flag" data-id="${it.id}">Sharp pain or above 5/10</button>`;
+
+  function listHTML(items, k, flaggable) {
     const d = day(k);
-    el.innerHTML = items.map(it => {
-      const done = !!d.done[it.id], flag = !!d.flag[it.id], open = openItems.has(it.id);
+    return `<div class="list">` + items.map(it => {
+      const mine = expandItem(it), n = mine.filter(st => stepDone(d, st)).length;
+      const done = n === mine.length, flag = !!d.flag[it.id], open = openItems.has(it.id);
+      const prog = mine.length > 1 ? ` · ${n}/${mine.length} ${it.parts ? 'done' : 'sets'}` : '';
+      const partsList = it.parts ? `<ul>${it.parts.map(p => `<li><b>${esc(p.name)}</b> — ${esc(p.dose)}</li>`).join('')}</ul>` : '';
       return `<div class="item${done ? ' done' : ''}${flag ? ' flag' : ''}${open ? ' open' : ''}" data-id="${it.id}">
         <div class="item-head">
           <button class="check" aria-label="Mark ${esc(it.name)} done" data-act="toggle">${CHECK}</button>
           <div class="grow" data-act="expand">
             <div class="name">${esc(it.name)}${flag ? '<span class="tag">skipped – hurt</span>' : ''}</div>
-            <div class="dose">${esc(it.dose)}</div>
+            <div class="dose">${esc(it.dose)}${prog}</div>
           </div>
           <button class="more" aria-label="How to do it" data-act="expand">${CHEV}</button>
         </div>
-        <div class="how">
-          ${it.how.map(p => `<p>${esc(p)}</p>`).join('')}
-          ${opts.flaggable ? (flag
-            ? `<div class="msg stop" style="margin-top:4px"><b>Skip this one for now.</b>Leave it out until the physio has looked at it.</div>
-               <button class="btn small ghost" data-act="unflag" style="margin-top:10px">It's fine again — undo</button>`
-            : `<button class="btn small danger" data-act="flag">Sharp pain or above 5/10</button>`) : ''}
-        </div>
+        <div class="how">${partsList}${howOf(it)}${flaggable ? flagHTML(it, flag) : ''}</div>
       </div>`;
-    }).join('');
+    }).join('') + `</div>`;
   }
 
-  function onListClick(e) {
-    const actEl = e.target.closest('[data-act]'); if (!actEl) return;
-    const item = e.target.closest('.item'); if (!item) return;
-    const id = item.dataset.id, act = actEl.dataset.act, k = todayKey(), d = day(k);
-    if (act === 'toggle') {
-      d.done[id] = !d.done[id];
-      if (d.done[id] && navigator.vibrate) navigator.vibrate(10);
-    } else if (act === 'expand') {
-      openItems.has(id) ? openItems.delete(id) : openItems.add(id);
-    } else if (act === 'flag') {
-      d.flag[id] = true; d.done[id] = false;
-      toast('Noted — skip it until the physio has looked');
-    } else if (act === 'unflag') {
-      delete d.flag[id];
+  function curStep(sec, steps, d) {
+    return steps.find(st => !stepDone(d, st) && !skipped[sec].has(st.id)) || steps.find(st => !stepDone(d, st)) || null;
+  }
+  function focusHTML(sec, steps, k, flaggable) {
+    const d = day(k), st = curStep(sec, steps, d);
+    const undo = steps.some(x => stepDone(d, x)) ? '<button class="linkbtn" data-act="undo">↶ Undo last tick</button>' : '';
+    if (!st) return `<div class="card focus"><div class="fname" style="color:var(--accent)">All done ✓</div>${undo}</div>`;
+    const it = st.item, pos = steps.indexOf(st) + 1, pt = st.part, name = x => x.part ? x.part.name : x.item.name;
+    const later = steps.slice(pos).concat(steps.slice(0, pos - 1)).find(x => !stepDone(d, x) && x !== st);
+    const holdBtn = st.hold && !(timer && timer.kind === 'hold' && timer.stepId === st.id)
+      ? `<button class="btn small ghost" data-act="hold" style="margin-top:12px">▶ Start ${st.hold >= 120 ? mmss(st.hold) : st.hold + ' s'}${st.sides > 1 ? ' · side 1 of 2' : ''}</button>` : '';
+    return `<div class="card focus">
+      <div class="stepno">Step ${pos} of ${steps.length}${st.label ? ` · ${esc(st.label)}` : ''}</div>
+      <div class="fname">${esc(name(st))}</div>
+      <div class="dose">${esc(pt ? pt.dose : it.dose)}</div>
+      <div class="timer-slot" data-step="${st.id}"></div>
+      ${holdBtn}
+      <div class="how">${howOf(it, st)}</div>
+      <div class="acts"><button class="btn" data-act="done">✓ Done</button><button class="btn ghost" data-act="skip">Skip for now</button></div>
+      ${later ? `<div class="next">Next: ${esc(name(later))}${later.label && !later.part ? ` · ${esc(later.label)}` : ''}</div>` : ''}
+      ${undo}${flaggable ? `<button class="linkbtn stopc" data-act="flag" data-id="${it.id}">Sharp pain or above 5/10</button>` : ''}
+    </div>`;
+  }
+
+  function sectionHTML(sec, items, k, flaggable) {
+    const d = day(k), active = items.filter(it => !d.flag[it.id]), steps = buildSteps(active);
+    secSteps[sec] = steps;
+    if (MODE() === 'list') return listHTML(items, k, flaggable);
+    const n = steps.filter(st => stepDone(d, st)).length;
+    const flagged = items.filter(it => d.flag[it.id]);
+    const head = sec === 'routine' ? '' : `<div class="minihead"><b>${n} of ${steps.length}</b><div class="progress"><div style="width:${steps.length ? n / steps.length * 100 : 0}%"></div></div></div>`;
+    const fl = flagged.length ? `<div class="small muted" style="margin:10px 4px 0">Skipped (hurt): ${flagged.map(it => `${esc(it.name)} <button class="linkbtn" data-act="unflag" data-id="${it.id}">undo</button>`).join(' · ')}</div>` : '';
+    return head + focusHTML(sec, steps, k, flaggable) + fl;
+  }
+
+  // ---------- Timers ----------
+  function unlockAudio() { try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) {} }
+  function beep() {
+    try { if (audioCtx) [0, 0.3].forEach(t => { const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.frequency.value = 880; g.gain.value = 0.18; o.connect(g); g.connect(audioCtx.destination); o.start(audioCtx.currentTime + t); o.stop(audioCtx.currentTime + t + 0.18); }); } catch (e) {}
+    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  }
+  async function keepAwake(on) {
+    try { if (on && !wakeLock && navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen');
+      if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; } } catch (e) { wakeLock = null; }
+  }
+  function startTimer(t) { timer = Object.assign({ fired: false }, t, { end: Date.now() + t.total * 1000 }); keepAwake(true); clearInterval(tickT); tickT = setInterval(updateTimer, 250); updateTimer(); }
+  function stopTimer() { clearInterval(tickT); timer = null; keepAwake(false); updateTimer(); }
+  function updateTimer() {
+    document.querySelectorAll('.timer-slot').forEach(el => el.innerHTML = '');
+    if (!timer) return;
+    const left = Math.max(0, Math.ceil((timer.end - Date.now()) / 1000));
+    if (left === 0 && !timer.fired) { timer.fired = true; beep(); clearInterval(tickT); keepAwake(false); }
+    // Show it in the section it belongs to
+    const el = document.querySelector(`#sec-${timer.sec} .timer-slot`); if (!el) return;
+    if (timer.kind === 'rest') {
+      el.innerHTML = left ? `<div class="timer rest"><div class="tbig">${mmss(left)}</div><div class="grow small">Rest about ${timer.total} s</div><button class="btn small ghost" data-act="stop">Skip rest</button></div>`
+        : `<div class="timer"><div class="grow"><b>Rest done — next set.</b></div><button class="btn small ghost" data-act="stop">OK</button></div>`;
+    } else {
+      const sideTxt = timer.sides > 1 ? `Side ${timer.side} of ${timer.sides}` : 'Hold';
+      if (left) el.innerHTML = `<div class="timer"><div class="tbig">${mmss(left)}</div><div class="grow small"><b>${sideTxt}</b></div><button class="btn small ghost" data-act="stop">Stop</button></div>`;
+      else if (timer.side < timer.sides) el.innerHTML = `<div class="timer"><div class="grow"><b>Switch sides</b></div><button class="btn small" data-act="hold-next">▶ Start side ${timer.side + 1}</button></div>`;
+      else el.innerHTML = `<div class="timer"><div class="grow"><b>Done ✓</b> Tap Done.</div></div>`;
     }
+  }
+
+  // ---------- Clicks (list or one-at-a-time) ----------
+  function onSecClick(e, sec) {
+    const a = e.target.closest('[data-act]'); if (!a) return;
+    const k = todayKey(), d = day(k), act = a.dataset.act, steps = secSteps[sec] || [];
+    const itemEl = e.target.closest('.item'), id = a.dataset.id || (itemEl && itemEl.dataset.id);
+    const st = MODE() === 'steps' ? curStep(sec, steps, d) : null;
+    unlockAudio();
+    if (act === 'toggle' && id) {                          // list: whole exercise
+      const it = [...BED, ...EXTRA, ...PHASES[1].items, ...PHASES[2].items].find(x => x.id === id), mine = expandItem(it);
+      if (mine.every(x => stepDone(d, x))) { mine.forEach(x => delete d.done[x.id]); delete d.done[id]; }
+      else { mine.forEach(x => d.done[x.id] = true); if (navigator.vibrate) navigator.vibrate(10); }
+    } else if (act === 'expand' && id) { openItems.has(id) ? openItems.delete(id) : openItems.add(id); }
+    else if (act === 'flag' && id) {
+      d.flag[id] = true; expandItem([...PHASES[1].items, ...PHASES[2].items].find(x => x.id === id)).forEach(x => delete d.done[x.id]); delete d.done[id];
+      if (timer && timer.sec === sec) stopTimer();
+      toast('Noted — skip it until the physio has looked');
+    } else if (act === 'unflag' && id) { delete d.flag[id]; }
+    else if (act === 'done' && st) {
+      d.done[st.id] = true; skipped[sec].delete(st.id); doneStack.push([sec, st.id]);
+      if (timer && timer.kind === 'hold') stopTimer();
+      if (st.set && st.rest && steps.indexOf(st) < steps.length - 1) startTimer({ kind: 'rest', total: st.rest, sec });
+      if (navigator.vibrate) navigator.vibrate(10);
+    } else if (act === 'skip' && st) { skipped[sec].add(st.id); if (timer && timer.kind === 'hold') stopTimer(); }
+    else if (act === 'undo') {
+      let uid = null;
+      for (let i = doneStack.length - 1; i >= 0 && !uid; i--) if (doneStack[i][0] === sec && d.done[doneStack[i][1]]) { uid = doneStack[i][1]; doneStack.splice(i, 1); }
+      if (!uid) { const last = steps.filter(x => stepDone(d, x)).pop(); if (last) uid = last.id; }
+      if (uid) { const s2 = steps.find(x => x.id === uid); delete d.done[uid]; if (s2) delete d.done[s2.item.id]; }
+      if (timer && timer.kind === 'rest') stopTimer();
+    } else if (act === 'hold' && st) { startTimer({ kind: 'hold', total: st.hold, side: 1, sides: st.sides, stepId: st.id, sec }); return renderToday(); }
+    else if (act === 'hold-next' && timer) { startTimer(Object.assign({}, timer, { side: timer.side + 1 })); return; }
+    else if (act === 'stop') { stopTimer(); return renderToday(); }
+    else return;
     save(); renderToday();
   }
 
@@ -507,17 +650,19 @@
     $('#routine-time').textContent = ph.time;
 
     const iron = ironStatus(k);
-    renderList($('#list-bed'), BED.filter(it => !it.ironOnly || iron.show), k);
+    document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('sel', b.dataset.m === MODE()));
+    $('#sec-bed').innerHTML = sectionHTML('bed', BED.filter(it => !it.ironOnly || iron.show), k, false);
     $('#iron-next').textContent = iron.show ? '' : `Iron: next due ${fmtShort(iron.next)}`;
     $('#iron-next').hidden = iron.show;
-    renderList($('#list-routine'), ph.items, k, { flaggable: true });
-    renderList($('#list-extra'), EXTRA, k);
+    $('#sec-routine').innerHTML = sectionHTML('routine', ph.items, k, true);
+    $('#sec-extra').innerHTML = sectionHTML('extra', EXTRA, k, false);
 
-    const active = ph.items.filter(it => !d.flag[it.id]);
-    const n = active.filter(it => d.done[it.id]).length;
-    $('#done-count').textContent = `${n} of ${active.length} done`;
-    $('#done-bar').style.width = active.length ? `${(n / active.length) * 100}%` : '0';
-    $('#all-done').hidden = !(active.length && n === active.length);
+    const steps = secSteps.routine;
+    const n = steps.filter(st => stepDone(d, st)).length;
+    $('#done-count').textContent = `${n} of ${steps.length} done`;
+    $('#done-bar').style.width = steps.length ? `${(n / steps.length) * 100}%` : '0';
+    $('#all-done').hidden = !(steps.length && n === steps.length);
+    updateTimer();
 
     renderScore(k, d);
     const note = $('#note');
@@ -574,7 +719,7 @@
     const d = peek(k); if (!d) return false;
     const ph = PHASES[d.phase || state.phase];
     const active = ph.items.filter(it => !(d.flag || {})[it.id]);
-    return active.length > 0 && active.every(it => (d.done || {})[it.id]);
+    return active.length > 0 && active.every(it => itemComplete(d, it));
   }
   function anyActivity(k) {
     const d = peek(k); if (!d) return false;
@@ -636,7 +781,7 @@
     const keys = Object.keys(state.days).filter(anyActivityOrNote).sort().reverse().slice(0, 60);
     $('#history').innerHTML = keys.length ? keys.map(dk => {
       const d = state.days[dk], ph = PHASES[d.phase || state.phase];
-      const n = ph.items.filter(it => d.done[it.id]).length;
+      const n = ph.items.filter(it => itemComplete(d, it)).length;
       const flags = ph.items.filter(it => d.flag[it.id]).map(it => it.name);
       return `<div class="day"><div class="pill">${d.score != null ? d.score : '–'}</div><div class="grow">
         <div><b>${esc(fmtShort(dk))}</b> <span class="muted small">· ${n}/${ph.items.length} exercises</span></div>
@@ -692,7 +837,8 @@
   };
 
   // ---------- Wiring ----------
-  ['#list-bed', '#list-routine', '#list-extra'].forEach(s => $(s).addEventListener('click', onListClick));
+  ['bed', 'routine', 'extra'].forEach(sec => $('#sec-' + sec).addEventListener('click', e => onSecClick(e, sec)));
+  $('#mode').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; state.mode = b.dataset.m; save(); renderToday(); });
   let noteT;
   $('#note').addEventListener('input', e => {
     clearTimeout(noteT);
@@ -715,7 +861,7 @@
   let lastKey = todayKey();
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
-      if (todayKey() !== lastKey) { lastKey = todayKey(); editingScore = false; openItems.clear(); }
+      if (todayKey() !== lastKey) { lastKey = todayKey(); editingScore = false; openItems.clear(); Object.values(skipped).forEach(x => x.clear()); doneStack.length = 0; stopTimer(); }
       load(); renderAll();
     }
   });
