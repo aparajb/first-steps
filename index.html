@@ -207,13 +207,16 @@
     <h2>2 · Rate your first 10 steps</h2>
     <div class="card" id="score-card"></div>
 
-    <h2 id="routine-h">3 · Daily routine</h2>
+    <h2 id="routine-h">3 · Physio exercises · one block</h2>
     <div class="card" style="padding:14px 16px">
       <div class="row"><div class="grow"><b id="done-count">0 of 0 done</b></div><span class="muted small" id="routine-time"></span></div>
       <div class="progress"><div id="done-bar" style="width:0"></div></div>
       <div class="alldone" id="all-done" hidden>All done today. Nice work.</div>
     </div>
     <div id="sec-routine" style="margin-top:10px"></div>
+
+    <h2>4 · Nerve slides · spread across the day</h2>
+    <div id="sec-nerve"></div>
 
     <h2>Optional · Evening</h2>
     <div id="sec-extra"></div>
@@ -241,7 +244,7 @@
     <div class="card small">
       <ul class="plain" style="margin:0">
         <li><b>0–3 during exercise is fine</b>, as long as it settles within a day and the next morning's score is no worse.</li>
-        <li><b>Next morning worse?</b> Go back to the previous level for 2–3 days.</li>
+        <li><b>Next morning worse?</b> Ease off for 2–3 days (fewer sets) and tell the physio.</li>
         <li><b>Sharp pain, or above 5?</b> Stop that exercise and skip it until the physio has looked.</li>
       </ul>
     </div>
@@ -252,13 +255,10 @@
   <!-- INFO -->
   <section class="view" id="v-info">
     <h1>Plan &amp; settings</h1>
-    <h2>Current phase</h2>
+    <h2>Current program</h2>
     <div class="card">
-      <div class="seg" id="phase-seg">
-        <button data-p="1">Phase 1</button>
-        <button data-p="2">Phase 2</button>
-      </div>
-      <p class="small muted" style="margin:10px 0 0" id="phase-desc"></p>
+      <b id="phase-name"></b>
+      <p class="small muted" style="margin:6px 0 0" id="phase-desc"></p>
     </div>
 
     <h2>Get seen urgently if</h2>
@@ -338,7 +338,37 @@
       how: ['Put your slippers on before you stand, then rate your first 10 steps below.'] },
   ];
 
+  // Physio's next appointment (shown on Today until it passes)
+  const NEXT_PHYSIO = '2027-01-05';
+  const EQUIP = 'No band or foam roller yet? Do it without one until you have them.';
+
   const PHASES = {
+    // Physio program from the first session (21 Dec 2026). Change only on the physio's advice.
+    pt1: {
+      label: 'Physio program', weeks: 'From 21 Dec 2026', time: '≈ 20–25 min',
+      desc: 'The physio\'s exercises, done every day in one block, plus nerve slides spread across the day. The physio thinks the pain comes mainly from weak core, hip and leg muscles, so this builds those up. Changes only when the physio says so.',
+      items: [
+        { id: 'pt_side', name: 'Banded side-lying leg lift hold', dose: '3 × 30 s each side',
+          how: ['Lie on your side with a band around your legs. Lift the top leg a little and hold it still. Keep your hips stacked and don\'t roll back.', EQUIP] },
+        { id: 'pt_deadbug', name: 'Foam roller dead bug', dose: '3 × 10 each side',
+          how: ['Lie on your back with knees bent at 90° over your hips and arms pointing up.',
+                'Press the foam roller between one knee and the opposite hand and keep it pinned there. Slowly lower the free arm overhead and the free leg toward the floor, then bring them back. 10, then swap sides.',
+                'Keep your lower back gently pressed to the floor. ' + EQUIP.replace('Do it', 'Press your hand into your knee instead')] },
+        { id: 'pt_toe', name: 'Banded big toe press down', dose: '3 × 10 each foot',
+          how: ['Sitting, loop the band under your big toe and hold the ends up. Press the big toe down against the band, keeping the other toes relaxed, then ease back up.', EQUIP] },
+        { id: 'pt_calf', name: 'Single-leg calf raise hold', dose: '2 × 30 s knee bent + 2 × 30 s knee straight, each leg',
+          how: ['Hands on the bench for balance. Stand on one leg, rise halfway onto your toes and hold still.',
+                'Do the knee-bent holds with a slight bend in the knee, and the knee-straight holds with the knee straight.'] },
+        { id: 'scrunch', name: 'Towel scrunches', dose: '1 min each foot',
+          how: ['Sit with a towel flat on the floor under your foot. Use your toes to pull the towel toward you, bit by bit. (The physio said these are fine to keep.)'] },
+        { id: 'pt_ball', name: 'Tennis ball roll — lower calf', dose: '≈ 1–2 min each leg',
+          how: ['Roll the lower calf over a tennis ball, above the Achilles, not on the tendon itself.',
+                'It can be uncomfortable, but no more than mild pain during, straight after, and the next day. If it is, go lighter or shorter.'] },
+      ],
+    },
+  };
+  // Earlier plan, kept so past days show correctly in History
+  const OLD_PHASES = {
     1: {
       label: 'Phase 1', weeks: 'Weeks 1–4', time: '≈ 10 min',
       desc: 'Gentle loading for the feet, calves and hips, plus back care. Move to Phase 2 after at least 2 weeks of first-steps scores trending down (or steady and low), when everything here feels easy, and with the physio\'s OK.',
@@ -410,6 +440,11 @@
   // Optionally set a 'YYYY-MM-DD' date it was last taken before using the app.
   const IRON_LAST_BEFORE_APP = null;
   const IRON_EVERY = 2;
+  Object.assign(PHASES, OLD_PHASES);
+
+  const NERVE = ['Morning', 'Midday', 'Evening'].map((t, i) => ({ id: `nerve${i + 1}`, name: `Nerve slides · ${t.toLowerCase()}`, dose: '8 each side',
+    how: ['Lying down, move your knee and foot together exactly as the physio showed you.',
+          'It should feel like a gentle slide, not a stretch. Stop if it brings on tingling that hangs around afterwards.'] }));
 
   const EXTRA = [
     { id: 'bottle', name: 'Frozen bottle roll', dose: '1–2 min each foot',
@@ -434,8 +469,13 @@
     chairsquat: { sets: 3, rest: 60 }, slbridge: { sets: 2, rest: 60 }, pushup: { sets: 2, rest: 60 },
     row: { sets: 2, rest: 60 }, sideplank: { sets: 2, hold: 20, sides: 2, rest: 60 }, walk: { hold: 600 },
     bottle: { hold: 60, sides: 2 },
+    pt_side: { sets: 3, hold: 30, sides: 2, rest: 30 },
+    pt_deadbug: { sets: 3, rest: 45, labels: ['Set 1 of 3 · 10 each side', 'Set 2 of 3 · 10 each side', 'Set 3 of 3 · 10 each side'] },
+    pt_toe: { sets: 3, rest: 30, labels: ['Set 1 of 3 · 10 each foot', 'Set 2 of 3 · 10 each foot', 'Set 3 of 3 · 10 each foot'] },
+    pt_calf: { sets: 4, hold: 30, sides: 2, rest: 60, labels: ['Knee bent · 1 of 2', 'Knee bent · 2 of 2', 'Knee straight · 1 of 2', 'Knee straight · 2 of 2'] },
+    pt_ball: { hold: 90, sides: 2 },
   };
-  [BED, EXTRA, PHASES[1].items, PHASES[2].items].forEach(list => list.forEach(it => Object.assign(it, META[it.id] || {})));
+  [BED, EXTRA, NERVE, ...Object.values(PHASES).map(p => p.items)].forEach(list => list.forEach(it => Object.assign(it, META[it.id] || {})));
 
   function expandItem(it) {
     if (it.parts) return it.parts.map((p, i) => ({ id: `${it.id}~${i + 1}`, item: it, part: p, label: `${i + 1} of ${it.parts.length}`, hold: p.hold || 0, sides: p.sides || 1 }));
@@ -449,13 +489,14 @@
 
   // ---------- Storage ----------
   const KEY = 'firststeps.v1';
-  const blank = () => ({ version: 1, phase: 1, phaseStart: todayKey(), days: {} });
+  const blank = () => ({ version: 1, phase: 'pt1', phaseStart: todayKey(), days: {} });
   let state;
   function load() {
     try { state = JSON.parse(localStorage.getItem(KEY)) || blank(); }
     catch (e) { state = blank(); }
     if (!state.days) state.days = {};
-    if (!state.phase) state.phase = 1;
+    // Move everyone onto the physio program (earlier days keep their own phase for History)
+    if (state.phase !== 'pt1') { state.phase = 'pt1'; state.phaseStart = todayKey(); }
     if (!state.phaseStart) state.phaseStart = todayKey();
   }
   function save() {
@@ -500,8 +541,9 @@
   }
   const openItems = new Set();
 
+  const ALL_ITEMS = () => [...BED, ...EXTRA, ...NERVE, ...PHASES.pt1.items];
   const MODE = () => state.mode === 'list' ? 'list' : 'steps';
-  const skipped = { bed: new Set(), routine: new Set(), extra: new Set() }, doneStack = [];
+  const skipped = { bed: new Set(), routine: new Set(), extra: new Set(), nerve: new Set() }, doneStack = [];
   const secSteps = {};
   let timer = null, tickT = null, audioCtx = null, wakeLock = null;
   const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -610,12 +652,12 @@
     const st = MODE() === 'steps' ? curStep(sec, steps, d) : null;
     unlockAudio();
     if (act === 'toggle' && id) {                          // list: whole exercise
-      const it = [...BED, ...EXTRA, ...PHASES[1].items, ...PHASES[2].items].find(x => x.id === id), mine = expandItem(it);
+      const it = ALL_ITEMS().find(x => x.id === id), mine = expandItem(it);
       if (mine.every(x => stepDone(d, x))) { mine.forEach(x => delete d.done[x.id]); delete d.done[id]; }
       else { mine.forEach(x => d.done[x.id] = true); if (navigator.vibrate) navigator.vibrate(10); }
     } else if (act === 'expand' && id) { openItems.has(id) ? openItems.delete(id) : openItems.add(id); }
     else if (act === 'flag' && id) {
-      d.flag[id] = true; expandItem([...PHASES[1].items, ...PHASES[2].items].find(x => x.id === id)).forEach(x => delete d.done[x.id]); delete d.done[id];
+      d.flag[id] = true; expandItem(ALL_ITEMS().find(x => x.id === id)).forEach(x => delete d.done[x.id]); delete d.done[id];
       if (timer && timer.sec === sec) stopTimer();
       toast('Noted — skip it until the physio has looked');
     } else if (act === 'unflag' && id) { delete d.flag[id]; }
@@ -645,8 +687,7 @@
     const h = new Date().getHours();
     $('#today-title').textContent = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
     const wk = Math.max(1, Math.floor(daysBetween(state.phaseStart, k) / 7) + 1);
-    $('#today-phase').textContent = `${ph.label} · week ${wk}`;
-    $('#routine-h').textContent = `3 · Daily routine · ${ph.label}`;
+    $('#today-phase').textContent = `${ph.label} · week ${wk}` + (k <= NEXT_PHYSIO ? ` · next physio ${fmtShort(NEXT_PHYSIO)}` : '');
     $('#routine-time').textContent = ph.time;
 
     const iron = ironStatus(k);
@@ -656,6 +697,7 @@
     $('#iron-next').hidden = iron.show;
     $('#sec-routine').innerHTML = sectionHTML('routine', ph.items, k, true);
     $('#sec-extra').innerHTML = sectionHTML('extra', EXTRA, k, false);
+    $('#sec-nerve').innerHTML = sectionHTML('nerve', NERVE, k, false);
 
     const steps = secSteps.routine;
     const n = steps.filter(st => stepDone(d, st)).length;
@@ -773,7 +815,7 @@
       const ma = a.reduce((x, y) => x + y, 0) / a.length, mb = b.reduce((x, y) => x + y, 0) / b.length;
       const diff = ma - mb;
       const word = diff <= -0.5 ? 'Trending down — good' : diff >= 0.5 ? 'Trending up — ease off and tell the physio' : (ma <= 3 ? 'Steady and low' : 'Steady');
-      t = `<b>Trend: ${word}</b><div class="small muted" style="margin-top:2px">This week ${ma.toFixed(1)} vs last week ${mb.toFixed(1)}.${state.phase === 1 && (diff <= -0.5 || ma <= 3) ? ' If Phase 1 also feels easy, ask the physio about moving to Phase 2.' : ''}</div>`;
+      t = `<b>Trend: ${word}</b><div class="small muted" style="margin-top:2px">This week ${ma.toFixed(1)} vs last week ${mb.toFixed(1)}.${diff <= -0.5 || ma <= 3 ? ' Worth telling the physio at the next session.' : ''}</div>`;
     }
     $('#trend-card').innerHTML = t;
 
@@ -794,16 +836,10 @@
 
   // ---------- Info ----------
   function renderInfo() {
-    document.querySelectorAll('#phase-seg button').forEach(b => b.classList.toggle('sel', Number(b.dataset.p) === state.phase));
     const ph = PHASES[state.phase];
-    $('#phase-desc').textContent = `${ph.weeks} · ${ph.time} a day. ${ph.desc}`;
+    $('#phase-name').textContent = `${ph.label} · ${ph.weeks}`;
+    $('#phase-desc').textContent = `${ph.time} a day, plus nerve slides 3 times a day. ${ph.desc}`;
   }
-  document.querySelectorAll('#phase-seg button').forEach(b => b.onclick = () => {
-    const p = Number(b.dataset.p); if (p === state.phase) return;
-    if (!confirm(`Switch to ${PHASES[p].label}? Only do this when the physio agrees.`)) return;
-    state.phase = p; state.phaseStart = todayKey(); save(); openItems.clear(); renderAll();
-    toast(`Switched to ${PHASES[p].label}`);
-  });
 
   $('#export').onclick = async () => {
     const data = JSON.stringify(state, null, 2);
@@ -837,7 +873,7 @@
   };
 
   // ---------- Wiring ----------
-  ['bed', 'routine', 'extra'].forEach(sec => $('#sec-' + sec).addEventListener('click', e => onSecClick(e, sec)));
+  ['bed', 'routine', 'nerve', 'extra'].forEach(sec => $('#sec-' + sec).addEventListener('click', e => onSecClick(e, sec)));
   $('#mode').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; state.mode = b.dataset.m; save(); renderToday(); });
   let noteT;
   $('#note').addEventListener('input', e => {
