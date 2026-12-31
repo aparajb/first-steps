@@ -1,5 +1,5 @@
 // Bump VERSION whenever you change index.html so phones pick up the new copy.
-const VERSION = 'firststeps-v6';
+const VERSION = 'firststeps-v7';
 // Small status cache the page writes for push notifications; survives version bumps.
 const STATUS = 'fs-status';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
